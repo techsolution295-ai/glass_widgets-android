@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lustre</string>
+    <string name="previous_track">Previous</string>
+    <string name="play_pause">Play or pause</string>
+    <string name="next_track">Next</string>
+    <string name="widget_clock_minimal">Minimal Glass Clock</string>
+    <string name="widget_clock_large">Large Glass Clock</string>
+    <string name="widget_clock_digital">Digital Glass Clock</string>
+    <string name="widget_clock_date">Glass Clock + Date</string>
+    <string name="widget_clock_day">Glass Clock + Day</string>
+    <string name="widget_clock_premium">Premium Blur Clock</string>
+    <string name="widget_battery_percent">Glass Battery Percentage</string>
+    <string name="widget_battery_circular">Circular Glass Battery</string>
+    <string name="widget_battery_status">Battery + Charging Status</string>
+    <string name="widget_calendar_date">Glass Date Calendar</string>
+    <string name="widget_calendar_month">Monthly Glass Calendar</string>
+    <string name="widget_calendar_events">Today + Upcoming Events</string>
+    <string name="widget_photo_glass">Glass Photo</string>
+    <string name="widget_photo_rounded">Rounded Photo</string>
+    <string name="widget_photo_slideshow">Photo Slideshow</string>
+    <string name="widget_quote_motivation">Motivation Quote</string>
+    <string name="widget_quote_positive">Positive Quote</string>
+    <string name="widget_quote_wisdom">Daily Wisdom</string>
+    <string name="widget_compass_glass">Glass Compass</string>
+    <string name="widget_compass_minimal">Minimal Compass</string>
+    <string name="widget_music_glass">Glass Music Player</string>
+    <string name="widget_music_minimal">Minimal Music Controls</string>
+    <string name="widget_shortcut_app">App Shortcut</string>
+    <string name="widget_shortcut_favorite">Favorite App</string>
+    <string name="widget_shortcut_quick">Quick Launch</string>
+</resources>
+
