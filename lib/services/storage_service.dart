@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
+import '../models/widget_customization.dart';
 
 class StorageService {
   StorageService(this._prefs);
@@ -111,5 +112,40 @@ class StorageService {
     final age = DateTime.now().millisecondsSinceEpoch - at;
     if (age < 0 || age > 60 * 1000) return null;
     return id;
+  }
+
+  static const _iconPackIdKey = 'applied_icon_pack_id';
+  static const _iconPackTitleKey = 'applied_icon_pack_title';
+
+  String? appliedIconPackId() => _prefs.getString(_iconPackIdKey);
+
+  String? appliedIconPackTitle() => _prefs.getString(_iconPackTitleKey);
+
+  Future<void> setAppliedIconPack({required String id, required String title}) async {
+    await _prefs.setString(_iconPackIdKey, id);
+    await _prefs.setString(_iconPackTitleKey, title);
+  }
+
+  static const _savedWidgetsKey = 'saved_widget_customizations';
+
+  List<WidgetCustomization> savedWidgets() {
+    final raw = _prefs.getString(_savedWidgetsKey);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final list = jsonDecode(raw) as List<dynamic>;
+      return list
+          .map((e) => WidgetCustomization.fromJson(Map<String, dynamic>.from(e as Map)))
+          .where((e) => e.id.isNotEmpty)
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> saveWidgets(List<WidgetCustomization> items) {
+    return _prefs.setString(
+      _savedWidgetsKey,
+      jsonEncode(items.map((e) => e.toJson()).toList()),
+    );
   }
 }

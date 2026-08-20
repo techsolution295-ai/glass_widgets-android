@@ -88,8 +88,11 @@ class MediaReceiver : BroadcastReceiver() {
 class PowerReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         WidgetRegistry.refreshKind(context) { it.startsWith("battery") }
-        if (intent.action == Intent.ACTION_DATE_CHANGED || intent.action == Intent.ACTION_TIMEZONE_CHANGED) {
-            WidgetRegistry.refreshKind(context) { it.startsWith("calendar") || it.startsWith("quote") }
+        if (intent.action == Intent.ACTION_DATE_CHANGED ||
+            intent.action == Intent.ACTION_TIMEZONE_CHANGED ||
+            intent.action == Intent.ACTION_TIME_CHANGED
+        ) {
+            WidgetRegistry.refreshKind(context) { it.startsWith("calendar") || it.startsWith("quote") || it.startsWith("clock") }
         }
     }
 }

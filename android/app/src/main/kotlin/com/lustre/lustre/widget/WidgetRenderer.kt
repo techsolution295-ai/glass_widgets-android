@@ -41,6 +41,12 @@ object WidgetRenderer {
                     WidgetPrefs.save(context, id, typeId, json.toString())
                 }
             }
+            if (json.optString("look") == "led" && !json.has("glassColor")) {
+                json.put("glassColor", 0xFF000000.toInt())
+                json.put("textColor", 0xFF39FF14.toInt())
+                json.put("showBorder", false)
+                if (!json.has("backgroundOpacity")) json.put("backgroundOpacity", 1.0)
+            }
             val views = build(context, id, typeId, json)
             manager.updateAppWidget(id, views)
         }
@@ -55,8 +61,15 @@ object WidgetRenderer {
         val width = (widthDp * density).toInt().coerceAtLeast(200)
         val height = (heightDp * density).toInt().coerceAtLeast(140)
         val textColor = cfg.optInt("textColor", 0xFFFFFFFF.toInt())
+        val accentColor = cfg.optInt("accentColor", 0xFF7B5CFF.toInt())
         val fontSize = cfg.optDouble("fontSize", 18.0).toFloat()
         val radius = (cfg.optDouble("borderRadius", 28.0) * density).toFloat()
+        val time24 = cfg.optBoolean("time24", true)
+        val showSeconds = cfg.optBoolean("showSeconds", false)
+        val showDate = cfg.optBoolean("showDate", true)
+        val look = cfg.optString("look", "glass")
+        val cityTz = cfg.optString("cityTz")
+        val dateFormat = cfg.optString("dateFormat", "EEE d MMM")
 
         views.setImageViewBitmap(R.id.glass_bg, glassPanel(width, height, cfg, radius))
         hideAll(views)
@@ -73,37 +86,99 @@ object WidgetRenderer {
             "clock_minimal", "clock_large" -> {
                 views.setViewVisibility(R.id.analog, View.VISIBLE)
             }
-            "clock_digital" -> showClock(views, "h:mm", "HH:mm", null)
-            "clock_date" -> showClock(views, "h:mm", "HH:mm", "EEE, MMM d")
-            "clock_day" -> showClock(views, "h:mm", "HH:mm", "EEEE")
-            "clock_premium" -> {
-                views.setTextViewTextSize(R.id.clock, TypedValue.COMPLEX_UNIT_SP, fontSize + 22)
-                showClock(views, "h:mm", "HH:mm", "MMMM d")
+            "clock_digital", "clock_date", "clock_day", "clock_premium" -> {
+                val twelve = when {
+                    showSeconds && time24 -> "HH:mm:ss"
+                    showSeconds -> "h:mm:ss a"
+                    time24 -> "HH:mm"
+                    else -> "h:mm a"
+                }
+                val twentyFour = twelve
+                if (look == "led") {
+                    views.setTextViewTextSize(R.id.clock, TypedValue.COMPLEX_UNIT_SP, fontSize + 18)
+                    views.setViewVisibility(R.id.title, View.VISIBLE)
+                    views.setTextViewText(R.id.title, if (showSeconds) "HOUR     MIN     SEC" else "HOUR     MIN")
+                    views.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_SP, 10f)
+                    val led = if (showSeconds) {
+                        if (time24) "HH : mm : ss" else "hh : mm : ss"
+                    } else {
+                        if (time24) "HH : mm" else "hh : mm"
+                    }
+                    showClock(views, led, led, if (showDate) dateFormat else null)
+                } else if (typeId == "clock_digital") {
+                    showClock(views, twelve, twentyFour, if (showDate) dateFormat else null)
+                } else if (typeId == "clock_date") {
+                    showClock(views, twelve, twentyFour, if (showDate) dateFormat.ifBlank { "EEE, MMM d" } else null)
+                } else if (typeId == "clock_day") {
+                    showClock(views, twelve, twentyFour, if (showDate) "EEEE" else null)
+                } else {
+                    views.setTextViewTextSize(R.id.clock, TypedValue.COMPLEX_UNIT_SP, fontSize + 22)
+                    showClock(views, twelve, twentyFour, if (showDate) "MMMM d" else null)
+                }
+                if (cityTz.isNotBlank()) {
+                    views.setString(R.id.clock, "setTimeZone", cityTz)
+                }
             }
             "battery_percent" -> {
                 val battery = SystemInfo.battery(context)
-                showText(views, "${battery.percent}%", if (battery.charging) "Charging" else "Battery")
+                val layout = cfg.optString("selectedLayout")
+                val showPercent = cfg.optBoolean("showPercent", true)
+                val showCharging = cfg.optBoolean("showCharging", true)
+                if (layout == "circular") {
+                    views.setViewVisibility(R.id.art, View.VISIBLE)
+                    views.setImageViewBitmap(
+                        R.id.art,
+                        batteryRing(width, height, battery.percent, accentColor, showPercent),
+                    )
+                } else if (layout == "linear") {
+                    views.setViewVisibility(R.id.art, View.VISIBLE)
+                    views.setImageViewBitmap(
+                        R.id.art,
+                        batteryBar(width, height, battery.percent, accentColor, textColor, showPercent, showCharging && battery.charging),
+                    )
+                } else {
+                    val title = if (showPercent) "${battery.percent}%" else "Battery"
+                    val subtitle = when {
+                        !showCharging -> null
+                        battery.charging -> "Charging"
+                        else -> "Battery"
+                    }
+                    showText(views, title, subtitle)
+                }
             }
             "battery_circular" -> {
                 val battery = SystemInfo.battery(context)
                 views.setViewVisibility(R.id.art, View.VISIBLE)
-                views.setImageViewBitmap(R.id.art, batteryRing(width, height, battery.percent, textColor))
+                views.setImageViewBitmap(
+                    R.id.art,
+                    batteryRing(width, height, battery.percent, accentColor, cfg.optBoolean("showPercent", true)),
+                )
             }
             "battery_status" -> {
                 val battery = SystemInfo.battery(context)
-                showText(views, "${battery.percent}%", battery.status)
+                val showPercent = cfg.optBoolean("showPercent", true)
+                val showCharging = cfg.optBoolean("showCharging", true)
+                val title = if (showPercent) "${battery.percent}%" else "Battery"
+                val subtitle = if (showCharging) battery.status else null
+                showText(views, title, subtitle)
             }
             "calendar_date" -> {
                 val now = Calendar.getInstance()
-                showText(
-                    views,
-                    now.get(Calendar.DAY_OF_MONTH).toString(),
-                    android.text.format.DateFormat.format("EEEE, MMMM", now).toString(),
-                )
+                val showMonth = cfg.optBoolean("showMonth", true)
+                val showWeekday = cfg.optBoolean("showWeekday", true)
+                val day = now.get(Calendar.DAY_OF_MONTH).toString()
+                val parts = buildList {
+                    if (showWeekday) add(android.text.format.DateFormat.format("EEEE", now).toString())
+                    if (showMonth) add(android.text.format.DateFormat.format("MMMM", now).toString())
+                }
+                showText(views, day, parts.joinToString(", ").ifBlank { null })
             }
             "calendar_month" -> {
                 views.setViewVisibility(R.id.art, View.VISIBLE)
-                views.setImageViewBitmap(R.id.art, monthGrid(width, height, textColor))
+                views.setImageViewBitmap(
+                    R.id.art,
+                    monthGrid(width, height, textColor, accentColor, cfg.optBoolean("showMonth", true)),
+                )
             }
             "calendar_events" -> {
                 val events = SystemInfo.events(context)
@@ -114,7 +189,7 @@ object WidgetRenderer {
             "photo_glass", "photo_rounded", "photo_slideshow" -> {
                 val path = photoPath(cfg, typeId)
                 views.setViewVisibility(R.id.art, View.VISIBLE)
-                val bmp = loadPhoto(path, width, height, typeId != "photo_glass")
+                val bmp = loadPhoto(path, width, height, cfg)
                 if (bmp != null) views.setImageViewBitmap(R.id.art, bmp)
             }
             "quote_motivation", "quote_positive", "quote_wisdom" -> {
@@ -204,41 +279,69 @@ object WidgetRenderer {
         return cfg.optString("photo").ifBlank { null }
     }
 
-    private fun loadPhoto(path: String?, width: Int, height: Int, rounded: Boolean): Bitmap? {
+    private fun loadPhoto(path: String?, width: Int, height: Int, cfg: JSONObject): Bitmap? {
         if (path.isNullOrBlank()) return null
         val file = File(path)
         if (!file.exists()) return null
         val bmp = BitmapFactory.decodeFile(path) ?: return null
         val scaled = Bitmap.createScaledBitmap(bmp, width, height, true)
-        if (!rounded) return scaled
+        val radius = (cfg.optDouble("borderRadius", 28.0) * 2).toFloat().coerceIn(8f, width / 2f)
+        val round = cfg.optString("frameStyle") != "square"
         val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        canvas.drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), width / 6f, height / 6f, paint)
-        paint.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN)
+        if (round) {
+            canvas.drawRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), radius, radius, paint)
+            paint.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN)
+        }
         canvas.drawBitmap(scaled, 0f, 0f, paint)
+        val overlay = cfg.optInt("overlayColor", 0)
+        if (overlay != 0 && (overlay ushr 24) > 0) {
+            val overlayPaint = Paint().apply { color = overlay }
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), overlayPaint)
+        }
         return out
     }
 
     private fun glassPanel(width: Int, height: Int, cfg: JSONObject, radius: Float): Bitmap {
         val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
-        val opacity = cfg.optDouble("backgroundOpacity", 0.22)
+        val mode = cfg.optString("backgroundMode", "solid")
+        val opacity = if (mode == "transparent") 0.0 else cfg.optDouble("backgroundOpacity", 0.22).coerceIn(0.0, 1.0)
         val color = cfg.optInt("glassColor", 0xFFFFFFFF.toInt())
-        val alpha = (opacity * 255).toInt().coerceIn(18, 210)
-        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.color = (alpha shl 24) or (color and 0x00FFFFFF)
-        }
+        val end = cfg.optInt("gradientEnd", 0xFF7EE0D6.toInt())
+        val alpha = (opacity * 255).toInt().coerceIn(0, 255)
         val rect = RectF(2f, 2f, width - 2f, height - 2f)
-        canvas.drawRoundRect(rect, radius, radius, fill)
-        if (cfg.optString("style") == "gradient") {
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+        val useGradient = mode == "gradient" || cfg.optString("style") == "gradient"
+        if (useGradient && alpha > 0) {
+            val start = (alpha shl 24) or (color and 0x00FFFFFF)
+            val stop = (alpha shl 24) or (end and 0x00FFFFFF)
+            val direction = cfg.optString("gradientDirection", "tlbr")
+            val x1: Float
+            val y1: Float
+            val x2: Float
+            val y2: Float
+            when (direction) {
+                "tb" -> {
+                    x1 = 0f; y1 = 0f; x2 = 0f; y2 = height.toFloat()
+                }
+                "lr" -> {
+                    x1 = 0f; y1 = 0f; x2 = width.toFloat(); y2 = 0f
+                }
+                else -> {
+                    x1 = 0f; y1 = 0f; x2 = width.toFloat(); y2 = height.toFloat()
+                }
+            }
             fill.shader = android.graphics.LinearGradient(
-                0f, 0f, width.toFloat(), height.toFloat(),
-                0x66B8A4FF, 0x337EE0D6,
+                x1, y1, x2, y2,
+                start, stop,
                 android.graphics.Shader.TileMode.CLAMP,
             )
-            canvas.drawRoundRect(rect, radius, radius, fill)
+        } else {
+            fill.color = (alpha shl 24) or (color and 0x00FFFFFF)
         }
+        canvas.drawRoundRect(rect, radius, radius, fill)
         if (cfg.optBoolean("showBorder", true)) {
             val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
@@ -250,7 +353,7 @@ object WidgetRenderer {
         return bmp
     }
 
-    private fun batteryRing(width: Int, height: Int, percent: Int, color: Int): Bitmap {
+    private fun batteryRing(width: Int, height: Int, percent: Int, color: Int, showPercent: Boolean): Bitmap {
         val size = min(width, height)
         val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
@@ -269,17 +372,51 @@ object WidgetRenderer {
         }
         canvas.drawArc(rect, 0f, 360f, false, bg)
         canvas.drawArc(rect, -90f, 360f * percent / 100f, false, fg)
-        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.color = color
-            textAlign = Paint.Align.CENTER
-            textSize = size * 0.18f
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+        if (showPercent) {
+            val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                this.color = color
+                textAlign = Paint.Align.CENTER
+                textSize = size * 0.18f
+                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+            }
+            canvas.drawText("$percent%", size / 2f, size / 2f + text.textSize / 3f, text)
         }
-        canvas.drawText("$percent%", size / 2f, size / 2f + text.textSize / 3f, text)
         return bmp
     }
 
-    private fun monthGrid(width: Int, height: Int, color: Int): Bitmap {
+    private fun batteryBar(
+        width: Int,
+        height: Int,
+        percent: Int,
+        accent: Int,
+        textColor: Int,
+        showPercent: Boolean,
+        charging: Boolean,
+    ): Bitmap {
+        val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val pad = width * 0.12f
+        val barH = height * 0.12f
+        val top = height * 0.55f
+        val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = textColor and 0x00FFFFFF or 0x33000000 }
+        val fg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent }
+        val rect = RectF(pad, top, width - pad, top + barH)
+        canvas.drawRoundRect(rect, barH, barH, bg)
+        val fill = RectF(pad, top, pad + (width - pad * 2) * percent / 100f, top + barH)
+        canvas.drawRoundRect(fill, barH, barH, fg)
+        if (showPercent) {
+            val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = textColor
+                textAlign = Paint.Align.CENTER
+                textSize = height * 0.22f
+            }
+            val label = if (charging) "$percent%  Charging" else "$percent%"
+            canvas.drawText(label, width / 2f, top - text.textSize * 0.4f, text)
+        }
+        return bmp
+    }
+
+    private fun monthGrid(width: Int, height: Int, color: Int, accent: Int, showMonth: Boolean): Bitmap {
         val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
         val cal = GregorianCalendar()
@@ -293,7 +430,7 @@ object WidgetRenderer {
             textSize = min(width, height) / 16f
         }
         val title = android.text.format.DateFormat.format("MMMM y", Calendar.getInstance()).toString()
-        canvas.drawText(title, width / 2f, paint.textSize * 1.4f, paint)
+        if (showMonth) canvas.drawText(title, width / 2f, paint.textSize * 1.4f, paint)
         val cellW = width / 7f
         val cellH = (height - paint.textSize * 2.2f) / 6f
         for (i in 0 until days) {
@@ -305,7 +442,7 @@ object WidgetRenderer {
             val day = i + 1
             if (day == today) {
                 canvas.drawCircle(x, y - paint.textSize / 3f, cellW * 0.28f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    this.color = color and 0x00FFFFFF or 0x33000000
+                    this.color = accent
                 })
             }
             canvas.drawText(day.toString(), x, y, paint)

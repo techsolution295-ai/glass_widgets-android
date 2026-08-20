@@ -39,15 +39,20 @@ class NativeBridge {
     }
   }
 
-  static Future<List<InstalledApp>> installedApps() async {
+  static Future<List<InstalledApp>> installedApps({int iconLimit = 16}) async {
     try {
-      final raw = await _methods.invokeListMethod<dynamic>('getInstalledApps') ?? [];
+      final raw = await _methods.invokeListMethod<dynamic>(
+            'getInstalledApps',
+            {'iconLimit': iconLimit},
+          ) ??
+          [];
       return raw.map((e) {
         final map = Map<String, dynamic>.from(e as Map);
         return InstalledApp(
           packageName: map['package'] as String? ?? '',
           label: map['label'] as String? ?? '',
-          iconBytes: (map['icon'] as List?)?.cast<int>(),
+          activity: map['activity'] as String?,
+          iconBytes: _iconBytes(map['icon']),
         );
       }).toList();
     } catch (_) {
@@ -107,6 +112,73 @@ class NativeBridge {
     } catch (_) {
       return false;
     }
+  }
+
+  static List<int>? _iconBytes(dynamic raw) {
+    if (raw is Uint8List) return raw;
+    if (raw is List<int>) return raw;
+    if (raw is List) return raw.whereType<int>().toList();
+    return null;
+  }
+
+  static Future<bool> canPinShortcuts() async {
+    try {
+      return await _methods.invokeMethod<bool>('canPinShortcuts') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<Map<String, dynamic>> iconApplyCapabilities() async {
+    try {
+      final raw = await _methods.invokeMapMethod<String, dynamic>('iconApplyCapabilities');
+      return raw == null ? const {} : Map<String, dynamic>.from(raw);
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  static Future<bool> openHomeShortcutPermission() async {
+    try {
+      return await _methods.invokeMethod<bool>('openHomeShortcutPermission') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> applyThemedIcon({
+    required String packageName,
+    required String label,
+    String? activity,
+    required Uint8List iconPng,
+    bool preferWidget = false,
+  }) async {
+    try {
+      final raw = await _methods.invokeMapMethod<String, dynamic>('applyThemedIcon', {
+        'package': packageName,
+        'label': label,
+        'activity': activity,
+        'icon': iconPng,
+        'preferWidget': preferWidget,
+      });
+      return raw?['ok'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> pinThemedShortcut({
+    required String packageName,
+    required String label,
+    required Uint8List iconPng,
+    String? activity,
+  }) {
+    return applyThemedIcon(
+      packageName: packageName,
+      label: label,
+      activity: activity,
+      iconPng: iconPng,
+    );
   }
 
   static Stream<double>? _headingStream;

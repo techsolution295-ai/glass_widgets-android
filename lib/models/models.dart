@@ -74,6 +74,30 @@ class GlassConfig {
     this.fontSize = 18,
     this.alignment = TextAlign.center,
     this.darkAppearance = true,
+    this.look = 'glass',
+    this.time24 = true,
+    this.sizeKey = 'm',
+    this.city = 'Local',
+    this.cityTz = '',
+    this.accentColor = const Color(0xFF7B5CFF),
+    this.secondaryColor = const Color(0xFF8EC5FF),
+    this.iconName = 'star',
+    this.fontStyle = 'normal',
+    this.showSeconds = false,
+    this.showDate = true,
+    this.showPercent = true,
+    this.showCharging = true,
+    this.backgroundMode = 'solid',
+    this.gradientEnd = const Color(0xFF7EE0D6),
+    this.overlayColor = const Color(0x00000000),
+    this.dateFormat = 'EEE d MMM',
+    this.frameStyle = 'rounded',
+    this.photoAlignment = 'center',
+    this.gradientDirection = 'tlbr',
+    this.selectedTheme = '',
+    this.selectedLayout = '',
+    this.showMonth = true,
+    this.showWeekday = true,
   });
 
   final GlassStyle style;
@@ -87,6 +111,30 @@ class GlassConfig {
   final double fontSize;
   final TextAlign alignment;
   final bool darkAppearance;
+  final String look;
+  final bool time24;
+  final String sizeKey;
+  final String city;
+  final String cityTz;
+  final Color accentColor;
+  final Color secondaryColor;
+  final String iconName;
+  final String fontStyle;
+  final bool showSeconds;
+  final bool showDate;
+  final bool showPercent;
+  final bool showCharging;
+  final String backgroundMode;
+  final Color gradientEnd;
+  final Color overlayColor;
+  final String dateFormat;
+  final String frameStyle;
+  final String photoAlignment;
+  final String gradientDirection;
+  final String selectedTheme;
+  final String selectedLayout;
+  final bool showMonth;
+  final bool showWeekday;
 
   GlassConfig copyWith({
     GlassStyle? style,
@@ -100,6 +148,30 @@ class GlassConfig {
     double? fontSize,
     TextAlign? alignment,
     bool? darkAppearance,
+    String? look,
+    bool? time24,
+    String? sizeKey,
+    String? city,
+    String? cityTz,
+    Color? accentColor,
+    Color? secondaryColor,
+    String? iconName,
+    String? fontStyle,
+    bool? showSeconds,
+    bool? showDate,
+    bool? showPercent,
+    bool? showCharging,
+    String? backgroundMode,
+    Color? gradientEnd,
+    Color? overlayColor,
+    String? dateFormat,
+    String? frameStyle,
+    String? photoAlignment,
+    String? gradientDirection,
+    String? selectedTheme,
+    String? selectedLayout,
+    bool? showMonth,
+    bool? showWeekday,
   }) {
     return GlassConfig(
       style: style ?? this.style,
@@ -113,6 +185,30 @@ class GlassConfig {
       fontSize: fontSize ?? this.fontSize,
       alignment: alignment ?? this.alignment,
       darkAppearance: darkAppearance ?? this.darkAppearance,
+      look: look ?? this.look,
+      time24: time24 ?? this.time24,
+      sizeKey: sizeKey ?? this.sizeKey,
+      city: city ?? this.city,
+      cityTz: cityTz ?? this.cityTz,
+      accentColor: accentColor ?? this.accentColor,
+      secondaryColor: secondaryColor ?? this.secondaryColor,
+      iconName: iconName ?? this.iconName,
+      fontStyle: fontStyle ?? this.fontStyle,
+      showSeconds: showSeconds ?? this.showSeconds,
+      showDate: showDate ?? this.showDate,
+      showPercent: showPercent ?? this.showPercent,
+      showCharging: showCharging ?? this.showCharging,
+      backgroundMode: backgroundMode ?? this.backgroundMode,
+      gradientEnd: gradientEnd ?? this.gradientEnd,
+      overlayColor: overlayColor ?? this.overlayColor,
+      dateFormat: dateFormat ?? this.dateFormat,
+      frameStyle: frameStyle ?? this.frameStyle,
+      photoAlignment: photoAlignment ?? this.photoAlignment,
+      gradientDirection: gradientDirection ?? this.gradientDirection,
+      selectedTheme: selectedTheme ?? this.selectedTheme,
+      selectedLayout: selectedLayout ?? this.selectedLayout,
+      showMonth: showMonth ?? this.showMonth,
+      showWeekday: showWeekday ?? this.showWeekday,
     );
   }
 
@@ -128,6 +224,30 @@ class GlassConfig {
         'fontSize': fontSize,
         'alignment': alignment.name,
         'darkAppearance': darkAppearance,
+        'look': look,
+        'time24': time24,
+        'sizeKey': sizeKey,
+        'city': city,
+        'cityTz': cityTz,
+        'accentColor': accentColor.toARGB32(),
+        'secondaryColor': secondaryColor.toARGB32(),
+        'iconName': iconName,
+        'fontStyle': fontStyle,
+        'showSeconds': showSeconds,
+        'showDate': showDate,
+        'showPercent': showPercent,
+        'showCharging': showCharging,
+        'backgroundMode': backgroundMode,
+        'gradientEnd': gradientEnd.toARGB32(),
+        'overlayColor': overlayColor.toARGB32(),
+        'dateFormat': dateFormat,
+        'frameStyle': frameStyle,
+        'photoAlignment': photoAlignment,
+        'gradientDirection': gradientDirection,
+        'selectedTheme': selectedTheme,
+        'selectedLayout': selectedLayout,
+        'showMonth': showMonth,
+        'showWeekday': showWeekday,
       };
 
   factory GlassConfig.fromJson(Map<String, dynamic> json) {
@@ -149,6 +269,30 @@ class GlassConfig {
         orElse: () => TextAlign.center,
       ),
       darkAppearance: json['darkAppearance'] as bool? ?? true,
+      look: json['look'] as String? ?? 'glass',
+      time24: json['time24'] as bool? ?? true,
+      sizeKey: json['sizeKey'] as String? ?? 'm',
+      city: json['city'] as String? ?? 'Local',
+      cityTz: json['cityTz'] as String? ?? '',
+      accentColor: Color(json['accentColor'] as int? ?? 0xFF7B5CFF),
+      secondaryColor: Color(json['secondaryColor'] as int? ?? 0xFF8EC5FF),
+      iconName: json['iconName'] as String? ?? 'star',
+      fontStyle: json['fontStyle'] as String? ?? 'normal',
+      showSeconds: json['showSeconds'] as bool? ?? false,
+      showDate: json['showDate'] as bool? ?? true,
+      showPercent: json['showPercent'] as bool? ?? true,
+      showCharging: json['showCharging'] as bool? ?? true,
+      backgroundMode: json['backgroundMode'] as String? ?? 'solid',
+      gradientEnd: Color(json['gradientEnd'] as int? ?? 0xFF7EE0D6),
+      overlayColor: Color(json['overlayColor'] as int? ?? 0x00000000),
+      dateFormat: json['dateFormat'] as String? ?? 'EEE d MMM',
+      frameStyle: json['frameStyle'] as String? ?? 'rounded',
+      photoAlignment: json['photoAlignment'] as String? ?? 'center',
+      gradientDirection: json['gradientDirection'] as String? ?? 'tlbr',
+      selectedTheme: json['selectedTheme'] as String? ?? '',
+      selectedLayout: json['selectedLayout'] as String? ?? '',
+      showMonth: json['showMonth'] as bool? ?? true,
+      showWeekday: json['showWeekday'] as bool? ?? true,
     );
   }
 
@@ -269,11 +413,13 @@ class InstalledApp {
   const InstalledApp({
     required this.packageName,
     required this.label,
+    this.activity,
     this.iconBytes,
   });
 
   final String packageName;
   final String label;
+  final String? activity;
   final List<int>? iconBytes;
 }
 

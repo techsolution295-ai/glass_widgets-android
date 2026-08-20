@@ -15,6 +15,7 @@ import android.provider.MediaStore
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.lustre.lustre.widget.SystemInfo
+import com.lustre.lustre.widget.ThemedIconApplier
 import com.lustre.lustre.widget.WidgetPrefs
 import com.lustre.lustre.widget.WidgetRegistry
 import io.flutter.embedding.android.FlutterActivity
@@ -48,7 +49,45 @@ class MainActivity : FlutterActivity() {
                             },
                         )
                     }
-                    "getInstalledApps" -> result.success(SystemInfo.installedApps(this))
+                    "getInstalledApps" -> {
+                        val limit = call.argument<Int>("iconLimit") ?: 16
+                        Thread {
+                            val apps = runCatching { SystemInfo.installedApps(this, limit) }
+                                .getOrElse { emptyList() }
+                            runOnUiThread { result.success(apps) }
+                        }.start()
+                    }
+                    "iconApplyCapabilities" -> result.success(ThemedIconApplier.capabilities(this))
+                    "openHomeShortcutPermission" -> result.success(ThemedIconApplier.openHomeShortcutPermission(this))
+                    "applyThemedIcon" -> {
+                        val args = call.arguments as Map<*, *>
+                        result.success(
+                            ThemedIconApplier.apply(
+                                this,
+                                packageName = args["package"] as String? ?: "",
+                                label = args["label"] as String? ?: "",
+                                activity = args["activity"] as String?,
+                                iconBytes = args["icon"] as ByteArray?,
+                                preferWidget = args["preferWidget"] == true,
+                            ),
+                        )
+                    }
+                    "canPinShortcuts" -> {
+                        val caps = ThemedIconApplier.capabilities(this)
+                        result.success(caps["pinShortcuts"] == true || caps["xiaomi"] == true || caps["pinWidgets"] == true)
+                    }
+                    "pinThemedShortcut" -> {
+                        val args = call.arguments as Map<*, *>
+                        val applied = ThemedIconApplier.apply(
+                            this,
+                            packageName = args["package"] as String? ?: "",
+                            label = args["label"] as String? ?: "",
+                            activity = args["activity"] as String?,
+                            iconBytes = args["icon"] as ByteArray?,
+                            preferWidget = false,
+                        )
+                        result.success(applied["ok"] == true)
+                    }
                     "pinWidget" -> {
                         val typeId = call.argument<String>("widgetId") ?: ""
                         val json = WidgetPrefs.persistMedia(this, call.argument<String>("configJson") ?: "{}")

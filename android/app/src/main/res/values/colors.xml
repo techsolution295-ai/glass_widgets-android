@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="lustre_ink">#FF070A10</color>
+    <color name="lustre_paper">#FFF4F5F7</color>
+    <color name="lustre_accent">#FF7B5CFF</color>
     <color name="lustre_aqua">#FF7EE0D6</color>
     <color name="lustre_lilac">#FFB8A4FF</color>
 </resources>

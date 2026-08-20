@@ -1,8 +1,7 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-import '../ui/glass.dart';
+import '../ui/gallery/gallery_theme.dart';
 
 enum LegalKind { privacy, terms, support }
 
@@ -14,8 +13,8 @@ class LegalScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = switch (kind) {
-      LegalKind.privacy => 'Privacy Policy',
-      LegalKind.terms => 'Terms & Conditions',
+      LegalKind.privacy => 'Privacy',
+      LegalKind.terms => 'Terms',
       LegalKind.support => 'Support',
     };
     final body = switch (kind) {
@@ -24,69 +23,43 @@ class LegalScreen extends StatelessWidget {
       LegalKind.support => _support,
     };
 
-    return MeshBackdrop(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 4, 18, 8),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-                    ),
-                    Expanded(
-                      child: Text(
-                        title,
-                        softWrap: true,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.3,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: ListView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(18, 4, 18, 28),
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(10),
-                            color: Colors.white.withValues(alpha: 0.07),
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-                          ),
-                          child: Text(
-                            body,
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.72),
-                              fontSize: 14,
-                              height: 1.55,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+    return Scaffold(
+      backgroundColor: GalleryColors.bg,
+      appBar: AppBar(
+        backgroundColor: GalleryColors.bg,
+        foregroundColor: GalleryColors.text,
+        title: Text(
+          title,
+          style: GoogleFonts.cormorantGaramond(
+            fontSize: 28,
+            fontWeight: FontWeight.w500,
+            fontStyle: FontStyle.italic,
+            color: GalleryColors.text,
           ),
         ),
+      ),
+      body: ListView(
+        physics: GalleryScroll.physics,
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: const [BoxShadow(color: Color(0x0A000000), blurRadius: 12, offset: Offset(0, 4))],
+            ),
+            child: Text(
+              body,
+              style: const TextStyle(
+                color: GalleryColors.text,
+                fontSize: 14.5,
+                height: 1.55,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class LustreColors {
   static const ink = Color(0xFF070A10);
@@ -27,33 +28,37 @@ class AppTheme {
 
   static ThemeData light() {
     const scheme = ColorScheme.light(
-      primary: Color(0xFF0F766E),
+      primary: Color(0xFF7B5CFF),
       secondary: Color(0xFF6D5BD0),
-      surface: LustreColors.paper,
-      onSurface: Color(0xFF0F172A),
+      surface: Color(0xFFF4F5F7),
+      onSurface: Color(0xFF1C1C22),
     );
     return _base(scheme, brightness: Brightness.light);
   }
 
   static ThemeData _base(ColorScheme scheme, {required Brightness brightness}) {
     final isDark = brightness == Brightness.dark;
+    final onSurface = scheme.onSurface;
+    final dm = GoogleFonts.dmSansTextTheme(_textTheme(onSurface));
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
-      scaffoldBackgroundColor: isDark ? LustreColors.ink : LustreColors.mist,
+      fontFamily: GoogleFonts.dmSans().fontFamily,
+      scaffoldBackgroundColor: isDark ? LustreColors.ink : const Color(0xFFF4F5F7),
       splashFactory: InkSparkle.splashFactory,
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
-        foregroundColor: scheme.onSurface,
+        foregroundColor: onSurface,
         centerTitle: false,
-        titleTextStyle: TextStyle(
+        titleTextStyle: GoogleFonts.cormorantGaramond(
           fontSize: 28,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.6,
-          color: scheme.onSurface,
+          fontWeight: FontWeight.w500,
+          fontStyle: FontStyle.italic,
+          letterSpacing: -0.2,
+          color: onSurface,
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -62,12 +67,27 @@ class AppTheme {
         indicatorColor: scheme.primary.withValues(alpha: 0.18),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
-          return TextStyle(
+          return GoogleFonts.dmSans(
             fontSize: 12,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
             letterSpacing: 0.1,
           );
         }),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          textStyle: GoogleFonts.dmSans(fontWeight: FontWeight.w600, fontSize: 15),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          textStyle: GoogleFonts.dmSans(fontWeight: FontWeight.w600, fontSize: 14),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          textStyle: GoogleFonts.dmSans(fontWeight: FontWeight.w600, fontSize: 15),
+        ),
       ),
       sliderTheme: SliderThemeData(
         trackHeight: 3,
@@ -80,7 +100,35 @@ class AppTheme {
           TargetPlatform.iOS: FadeUpwardsPageTransitionsBuilder(),
         },
       ),
-      textTheme: _textTheme(scheme.onSurface),
+      textTheme: dm.copyWith(
+        displayLarge: GoogleFonts.cormorantGaramond(
+          fontSize: 44,
+          fontWeight: FontWeight.w500,
+          fontStyle: FontStyle.italic,
+          letterSpacing: -0.4,
+          height: 1.1,
+          color: onSurface,
+        ),
+        headlineMedium: GoogleFonts.cormorantGaramond(
+          fontSize: 28,
+          fontWeight: FontWeight.w500,
+          fontStyle: FontStyle.italic,
+          letterSpacing: -0.2,
+          color: onSurface,
+        ),
+        headlineSmall: GoogleFonts.cormorantGaramond(
+          fontSize: 22,
+          fontWeight: FontWeight.w500,
+          fontStyle: FontStyle.italic,
+          color: onSurface,
+        ),
+        titleLarge: GoogleFonts.dmSans(
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.3,
+          color: onSurface,
+        ),
+      ),
     );
   }
 
@@ -88,14 +136,14 @@ class AppTheme {
     return TextTheme(
       displayLarge: TextStyle(
         fontSize: 44,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
         letterSpacing: -1.4,
         height: 1.05,
         color: color,
       ),
       headlineMedium: TextStyle(
         fontSize: 26,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
         letterSpacing: -0.5,
         color: color,
       ),

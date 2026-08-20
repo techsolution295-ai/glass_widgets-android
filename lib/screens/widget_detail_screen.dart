@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../models/models.dart';
 import '../services/native_bridge.dart';
 import '../state/app_controller.dart';
+import '../ui/gallery/gallery_tile.dart';
 import '../ui/glass.dart';
 import '../ui/glass_icons.dart';
 import '../ui/motion.dart';
@@ -70,17 +71,16 @@ class _WidgetDetailScreenState extends State<WidgetDetailScreen> {
         showDragHandle: true,
         builder: (context) {
           return ListView.builder(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
             itemCount: apps.length,
             itemBuilder: (context, index) {
               final app = apps[index];
-              return ListTile(
-                title: Text(app.label, style: const TextStyle(color: Colors.white)),
-                subtitle: Text(
-                  app.packageName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.45)),
-                ),
+              return GalleryTile(
+                color: const Color(0xFF1A222C),
+                foreground: Colors.white,
+                muted: Colors.white.withValues(alpha: 0.45),
+                title: app.label,
+                subtitle: app.packageName,
                 onTap: () => Navigator.pop(context, app),
               );
             },

@@ -29,5 +29,6 @@
     <string name="widget_shortcut_app">App Shortcut</string>
     <string name="widget_shortcut_favorite">Favorite App</string>
     <string name="widget_shortcut_quick">Quick Launch</string>
+    <string name="widget_themed_icon">Themed app icon</string>
 </resources>
 

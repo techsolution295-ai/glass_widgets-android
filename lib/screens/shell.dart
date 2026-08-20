@@ -1,22 +1,19 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../data/wallpapers.dart';
-import '../models/models.dart';
 import '../state/app_controller.dart';
 import '../theme/app_theme.dart';
-import '../ui/glass.dart';
-import '../ui/glass_icons.dart';
+import '../ui/gallery/gallery_theme.dart';
 import '../ui/motion.dart';
-import 'favorites_screen.dart';
-import 'home_screen.dart';
-import 'search_screen.dart';
-import 'settings_screen.dart';
+import 'content_detail_screen.dart';
+import 'gallery/icons_gallery_screen.dart';
+import 'gallery/my_gallery_screen.dart';
+import 'gallery/settings_gallery_screen.dart';
+import 'gallery/themes_gallery_screen.dart';
+import 'gallery/widgets_gallery_screen.dart';
 import 'splash_screen.dart';
 import 'wallpapers_screen.dart';
-import 'widgets_screen.dart';
+import '../data/wallpapers.dart';
 
 class LustreApp extends StatelessWidget {
   const LustreApp({super.key, required this.controller});
@@ -35,7 +32,7 @@ class LustreApp extends StatelessWidget {
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light(),
             darkTheme: AppTheme.dark(),
-            themeMode: ThemeMode.dark,
+            themeMode: ThemeMode.light,
             home: const SplashScreen(next: AppShell()),
           );
         },
@@ -53,14 +50,13 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int _index = 0;
-  final _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  final _pages = const [
-    HomeScreen(),
-    WidgetsScreen(),
-    WallpapersScreen(),
-    FavoritesScreen(),
-    SettingsScreen(),
+  static const _pages = [
+    ThemesGalleryScreen(),
+    WidgetsGalleryScreen(),
+    IconsGalleryScreen(),
+    MyGalleryScreen(),
+    SettingsGalleryScreen(),
   ];
 
   @override
@@ -71,207 +67,171 @@ class _AppShellState extends State<AppShell> {
 
   void _restoreAfterWallpaper() {
     if (!mounted) return;
-    final id = AppScope.of(context).storage.consumeWallpaperResume();
+    final app = AppScope.of(context);
+    final id = app.storage.consumeWallpaperResume();
     if (id == null) return;
-
-    WallpaperItem? item;
-    for (final w in WallpaperCatalog.items) {
-      if (w.id == id) {
-        item = w;
-        break;
-      }
-    }
-
-    setState(() => _index = 2);
-
+    final paper = WallpaperCatalog.byId(id);
+    final item = app.catalog.byId(id);
+    if (paper == null && item == null) return;
+    setState(() => _index = 0);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || item == null) return;
+      if (!mounted) return;
+      if (paper != null && paper.hasAsset) {
+        Navigator.of(context).push(
+          SoftPageRoute(builder: (_) => WallpaperPreviewScreen(item: paper)),
+        );
+        return;
+      }
+      if (item == null) return;
       Navigator.of(context).push(
-        SoftPageRoute(builder: (_) => WallpaperPreviewScreen(item: item!, restoredAfterSet: true)),
+        SoftPageRoute(builder: (_) => ContentDetailScreen(item: item)),
       );
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    return MeshBackdrop(
-      child: Scaffold(
-        key: _scaffoldKey,
-        backgroundColor: Colors.transparent,
-        drawer: const _AppDrawer(),
-        body: SafeArea(
-          child: Column(
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        systemNavigationBarColor: Colors.white,
+        systemNavigationBarIconBrightness: Brightness.dark,
+      ),
+    );
+
+    return Scaffold(
+      backgroundColor: GalleryColors.bg,
+      body: SafeArea(
+        child: IndexedStack(
+          index: _index,
+          sizing: StackFit.expand,
+          children: _pages,
+        ),
+      ),
+      bottomNavigationBar: _GalleryNav(
+        index: _index,
+        onSelect: (value) {
+          HapticFeedback.selectionClick();
+          setState(() => _index = value);
+        },
+      ),
+    );
+  }
+}
+
+class _GalleryNav extends StatelessWidget {
+  const _GalleryNav({required this.index, required this.onSelect});
+
+  final int index;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        boxShadow: [BoxShadow(color: Color(0x14000000), blurRadius: 12, offset: Offset(0, -2))],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(
             children: [
-              if (_index != 0)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 220),
-                      switchInCurve: Curves.easeOutCubic,
-                      switchOutCurve: Curves.easeInCubic,
-                      transitionBuilder: softTabTransition,
-                      child: Text(
-                        switch (_index) {
-                          1 => 'Widgets',
-                          2 => 'Wallpapers',
-                          3 => 'Favorites',
-                          _ => 'Settings',
-                        },
-                        key: ValueKey(_index),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 26,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.4,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              Expanded(
-                child: IndexedStack(
-                  index: _index,
-                  sizing: StackFit.expand,
-                  children: _pages,
-                ),
+              _Item(
+                icon: Icons.home_outlined,
+                selectedIcon: Icons.home_rounded,
+                label: 'Home',
+                selected: index == 0,
+                onTap: () => onSelect(0),
+              ),
+              _Item(
+                icon: Icons.widgets_outlined,
+                selectedIcon: Icons.widgets_rounded,
+                label: 'Widgets',
+                selected: index == 1,
+                onTap: () => onSelect(1),
+              ),
+              _Item(
+                icon: Icons.apps_outlined,
+                selectedIcon: Icons.apps_rounded,
+                label: 'Icons',
+                selected: index == 2,
+                onTap: () => onSelect(2),
+              ),
+              _Item(
+                icon: Icons.bookmark_border_rounded,
+                selectedIcon: Icons.bookmark_rounded,
+                label: 'My',
+                selected: index == 3,
+                onTap: () => onSelect(3),
+              ),
+              _Item(
+                icon: Icons.settings_outlined,
+                selectedIcon: Icons.settings_rounded,
+                label: 'Settings',
+                selected: index == 4,
+                onTap: () => onSelect(4),
               ),
             ],
-          ),
-        ),
-        bottomNavigationBar: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(28),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(28),
-                    color: Colors.white.withValues(alpha: 0.08),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                    child: Row(
-                      children: [
-                        _NavItem(glyph: GlassGlyph.home, label: 'Home', selected: _index == 0, onTap: () => _select(0)),
-                        _NavItem(glyph: GlassGlyph.widgets, label: 'Widgets', selected: _index == 1, onTap: () => _select(1)),
-                        _NavItem(glyph: GlassGlyph.wallpaper, label: 'Wallpapers', selected: _index == 2, onTap: () => _select(2)),
-                        _NavItem(glyph: GlassGlyph.heart, label: 'Favorites', selected: _index == 3, onTap: () => _select(3)),
-                        _NavItem(glyph: GlassGlyph.settings, label: 'Settings', selected: _index == 4, onTap: () => _select(4)),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
           ),
         ),
       ),
     );
   }
-
-  void _select(int value) {
-    HapticFeedback.selectionClick();
-    setState(() => _index = value);
-  }
 }
 
-class _NavItem extends StatelessWidget {
-  const _NavItem({
-    required this.glyph,
+class _Item extends StatelessWidget {
+  const _Item({
+    required this.icon,
+    required this.selectedIcon,
     required this.label,
     required this.selected,
     required this.onTap,
   });
 
-  final GlassGlyph glyph;
+  final IconData icon;
+  final IconData selectedIcon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? const Color(0xFF5EEAD4) : Colors.white54;
-    final shown = selected && glyph == GlassGlyph.heart ? GlassGlyph.heartFilled : glyph;
+    final color = selected ? GalleryColors.accent : const Color(0xFF9A9AA3);
     return Expanded(
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AnimatedScale(
-                scale: selected ? 1.08 : 1,
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutBack,
-                child: GlassIcon(shown, size: 20, color: color, stroke: selected ? 1.9 : 1.6),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: 42,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: selected ? GalleryColors.accentSoft : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(selected ? selectedIcon : icon, color: color, size: 22),
               ),
-              const SizedBox(height: 3),
-              AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 220),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: color,
                   fontSize: 10,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                 ),
-                child: Text(label),
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AppDrawer extends StatelessWidget {
-  const _AppDrawer();
-
-  @override
-  Widget build(BuildContext context) {
-    return Drawer(
-      backgroundColor: const Color(0xFF0C1218),
-      child: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
-          children: [
-            const Text(
-              'Glass Widgets',
-              style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Offline home screen glass',
-              style: TextStyle(color: Colors.white.withValues(alpha: 0.5)),
-            ),
-            const SizedBox(height: 24),
-            ListTile(
-              leading: const Icon(Icons.search_rounded, color: Colors.white70),
-              title: const Text('Search', style: TextStyle(color: Colors.white)),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen()));
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.widgets_rounded, color: Colors.white70),
-              title: const Text('All widgets', style: TextStyle(color: Colors.white)),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const WidgetsScreen(standalone: true)),
-                );
-              },
-            ),
-          ],
         ),
       ),
     );

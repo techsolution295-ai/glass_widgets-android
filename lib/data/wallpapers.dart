@@ -327,6 +327,21 @@ class WallpaperCatalog {
     ),
   ];
 
+  static List<WallpaperItem> get assetItems =>
+      items.where((e) => e.hasAsset).toList();
+
+  static List<String> get assetCategories => [
+        for (final category in categories)
+          if (byCategory(category).any((e) => e.hasAsset)) category,
+      ];
+
+  static WallpaperItem? byId(String id) {
+    for (final item in items) {
+      if (item.id == id) return item;
+    }
+    return null;
+  }
+
   static List<WallpaperItem> byCategory(String category) =>
       items.where((e) => e.category == category).toList();
 }

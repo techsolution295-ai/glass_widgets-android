@@ -294,16 +294,27 @@ class _CustomizeScreenState extends State<CustomizeScreen> {
   }
 
   Widget _toggle(String label, bool value, void Function(bool) onChanged) {
-    return SwitchListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(
-        label,
-        style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w500),
+    return Material(
+      color: Colors.transparent,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w500),
+              ),
+            ),
+            Switch(
+              value: value,
+              activeThumbColor: const Color(0xFF0B1220),
+              activeTrackColor: const Color(0xFF5EEAD4),
+              onChanged: (v) => setState(() => onChanged(v)),
+            ),
+          ],
+        ),
       ),
-      value: value,
-      activeThumbColor: const Color(0xFF0B1220),
-      activeTrackColor: const Color(0xFF5EEAD4),
-      onChanged: (v) => setState(() => onChanged(v)),
     );
   }
 

@@ -8,6 +8,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import '../data/quotes.dart';
 import '../models/models.dart';
 import '../services/native_bridge.dart';
+import '../ui/gallery/widget_faces.dart';
 import 'glass.dart';
 
 class WidgetPreview extends StatelessWidget {
@@ -56,13 +57,17 @@ class WidgetPreview extends StatelessWidget {
       case 'clock_large':
         return _AnalogFace(color: config.textColor, large: item.id == 'clock_large');
       case 'clock_digital':
-        return const _LiveClock(format: 'HH:mm');
+        if (config.look == 'led') return LedClockFace(config: config);
+        return _LiveClock(format: config.time24 ? 'HH:mm' : 'h:mm', config: config);
       case 'clock_date':
-        return const _ClockStack(top: 'HH:mm', bottom: 'EEE, MMM d');
+        if (config.look == 'led') return LedClockFace(config: config);
+        return _ClockStack(top: config.time24 ? 'HH:mm' : 'h:mm', bottom: 'EEE, MMM d', config: config);
       case 'clock_day':
-        return const _ClockStack(top: 'HH:mm', bottom: 'EEEE');
+        if (config.look == 'led') return LedClockFace(config: config);
+        return _ClockStack(top: config.time24 ? 'HH:mm' : 'h:mm', bottom: 'EEEE', config: config);
       case 'clock_premium':
-        return const _ClockStack(top: 'HH:mm', bottom: 'MMMM d', premium: true);
+        if (config.look == 'led') return LedClockFace(config: config);
+        return _ClockStack(top: config.time24 ? 'HH:mm' : 'h:mm', bottom: 'MMMM d', premium: true, config: config);
       case 'battery_percent':
         return _BatteryPercent(info: battery);
       case 'battery_circular':
@@ -180,9 +185,10 @@ class _LivePreviewHostState extends State<LivePreviewHost> {
 }
 
 class _LiveClock extends StatelessWidget {
-  const _LiveClock({required this.format});
+  const _LiveClock({required this.format, required this.config});
 
   final String format;
+  final GlassConfig config;
 
   @override
   Widget build(BuildContext context) {
@@ -191,7 +197,7 @@ class _LiveClock extends StatelessWidget {
       builder: (context, _) {
         return FittedBox(
           child: Text(
-            DateFormat(format).format(DateTime.now()),
+            DateFormat(format).format(WidgetCities.nowFor(config)),
             style: TextStyle(
               fontSize: 42,
               fontWeight: FontWeight.w300,
@@ -206,10 +212,11 @@ class _LiveClock extends StatelessWidget {
 }
 
 class _ClockStack extends StatelessWidget {
-  const _ClockStack({required this.top, required this.bottom, this.premium = false});
+  const _ClockStack({required this.top, required this.bottom, required this.config, this.premium = false});
 
   final String top;
   final String bottom;
+  final GlassConfig config;
   final bool premium;
 
   @override
@@ -217,7 +224,7 @@ class _ClockStack extends StatelessWidget {
     return StreamBuilder(
       stream: Stream.periodic(const Duration(seconds: 1)),
       builder: (context, _) {
-        final now = DateTime.now();
+        final now = WidgetCities.nowFor(config);
         return Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -574,15 +581,18 @@ class _MusicTile extends StatelessWidget {
       children: [
         if (!compact) Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
         if (!compact) const SizedBox(height: 8),
-        const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.skip_previous_rounded, size: 28),
-            SizedBox(width: 12),
-            Icon(Icons.play_arrow_rounded, size: 36),
-            SizedBox(width: 12),
-            Icon(Icons.skip_next_rounded, size: 28),
-          ],
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: const [
+              Icon(Icons.skip_previous_rounded, size: 28),
+              SizedBox(width: 8),
+              Icon(Icons.play_arrow_rounded, size: 36),
+              SizedBox(width: 8),
+              Icon(Icons.skip_next_rounded, size: 28),
+            ],
+          ),
         ),
       ],
     );

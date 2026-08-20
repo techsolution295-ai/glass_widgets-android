@@ -79,17 +79,34 @@ object SystemInfo {
         }.getOrNull()
     }
 
-    fun installedApps(context: Context): List<Map<String, String>> {
+    fun installedApps(context: Context, iconLimit: Int = 16): List<Map<String, Any?>> {
         val launch = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val pm = context.packageManager
         return pm.queryIntentActivities(launch, 0)
-            .map {
+            .sortedBy { it.loadLabel(pm).toString().lowercase() }
+            .mapIndexed { index, resolve ->
+                val icon = if (index < iconLimit) {
+                    runCatching { drawableToPng(resolve.loadIcon(pm), 72) }.getOrNull()
+                } else {
+                    null
+                }
                 mapOf(
-                    "package" to it.activityInfo.packageName,
-                    "label" to it.loadLabel(pm).toString(),
+                    "package" to resolve.activityInfo.packageName,
+                    "activity" to resolve.activityInfo.name,
+                    "label" to resolve.loadLabel(pm).toString(),
+                    "icon" to icon,
                 )
             }
-            .sortedBy { it["label"]?.lowercase() }
+    }
+
+    private fun drawableToPng(drawable: android.graphics.drawable.Drawable, size: Int): ByteArray {
+        val bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        drawable.setBounds(0, 0, size, size)
+        drawable.draw(canvas)
+        val out = java.io.ByteArrayOutputStream()
+        bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 85, out)
+        return out.toByteArray()
     }
 
     fun dispatchMedia(context: Context, command: String) {
